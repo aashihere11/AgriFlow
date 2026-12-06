@@ -21,7 +21,7 @@ function FarmerInfoCard({ product }) {
                         </span>
 
                     </div>
-                    <p className="text-xs md:text-base text-gray-400 mt-0.5 m-0">📍{product.farmer?.location || "Location unavailable"}</p>
+                    <p className="text-xs md:text-base text-gray-400 mt-0.5 m-0">📍{product.farmer?.location?.address || "Location unavailable"}</p>
                 </div>
             </div>
 

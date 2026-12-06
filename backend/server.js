@@ -40,6 +40,7 @@ const imagekit = new ImageKit({
   urlEndpoint: process.env.IMAGEKIT_URL_ENDPOINT,
 });
 
+
 const upload = multer({ storage: multer.memoryStorage() });
 
 const app = express();
@@ -56,6 +57,78 @@ const razorpay = new Razorpay({
   key_secret: process.env.RAZORPAY_KEY_SECRET,
 });
 
+const getNearbyFarmerIds = async (consumerCoordinates) => {
+  const nearbyFarmers = await User.aggregate([
+    {
+      $geoNear: {
+        near: {
+          type: "Point",
+          coordinates: consumerCoordinates,
+        },
+        key: "location",
+        distanceField: "distanceInMeters",
+        maxDistance: 50000,
+        spherical: true,
+        query: {
+          role: "farmer",
+        },
+      },
+    },
+    {
+      $project: {
+        _id: 1,
+      },
+    },
+  ]);
+  // Sirf farmer IDs return karo
+  return nearbyFarmers.map((farmer) => farmer._id);
+};
+
+
+app.patch("/update/location", authenticate, async (req, res) => {
+  try {
+    const { longitude, latitude } = req.body.location;
+
+    if (
+      !Number.isFinite(latitude) ||
+      !Number.isFinite(longitude) ||
+      latitude < -90 || latitude > 90 ||
+      longitude < -180 || longitude > 180
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid GPS coordinates"
+      });
+    }
+
+    const user = await User.findByIdAndUpdate(
+      req.user._id,
+      {
+        $set: {
+          location: {
+            type: "Point",
+            coordinates: [longitude, latitude],
+            address: req.user.location?.address || ""
+          },
+          locationUpdatedAt: new Date()
+        }
+      },
+      { new: true }
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "Location updated successfully",
+      user
+    });
+
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: "Unable to update location"
+    });
+  }
+})
 async function generateDescription(productName, category) {
   if (!GEMINI_API_KEY) {
     throw new Error("GEMINI_API_KEY is not configured.");
@@ -121,30 +194,30 @@ async function analyzeProductImage(imageBuffer, mimeType, unit = "kg") {
 }
 
 app.post("/analyze-product-image", authenticate, upload.single("image"), async (req, res) => {
-    try {
-      if (!req.file) {
-        return res.status(400).json({
-          success: false,
-          message: "Product image is required.",
-        });
-      }
-
-      const unit = req.body.unit || "kg";
-      
-      const data = await analyzeProductImage(
-        req.file.buffer,
-        req.file.mimetype,
-        unit
-      );
-
-      return res.status(200).json({ success: true, data });
-    } catch (error) {
-      return res.status(500).json({
+  try {
+    if (!req.file) {
+      return res.status(400).json({
         success: false,
-        message: error.message || "Failed to analyze image.",
+        message: "Product image is required.",
       });
     }
+
+    const unit = req.body.unit || "kg";
+
+    const data = await analyzeProductImage(
+      req.file.buffer,
+      req.file.mimetype,
+      unit
+    );
+
+    return res.status(200).json({ success: true, data });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: error.message || "Failed to analyze image.",
+    });
   }
+}
 );
 app.post("/generate-description", authenticate, async (req, res) => {
   try {
@@ -720,13 +793,19 @@ app.patch("/update/personal-info", authenticate, async (req, res) => {
 
     const isComplete = Boolean(bankName && accountNumber && ifscCode && upiId && accountHolderName);
 
+    const updateFields = {
+      ...req.body,
+      isProfileComplete: isComplete
+    };
+
+    if (req.body.location && Array.isArray(req.body.location.coordinates)) {
+      updateFields.locationUpdatedAt = new Date();
+    }
+
     const updatedData = await User.findByIdAndUpdate(
       userId,
       {
-        $set: {
-          ...req.body,
-          isProfileComplete: isComplete
-        }
+        $set: updateFields
       },
       { returnDocument: 'after', runValidators: true }
     ).select("-password");
@@ -1005,18 +1084,37 @@ app.get('/products/:id', async (req, res) => {
 });
 
 // Fetch all products from database
-app.get("/products", async (req, res) => {
+app.get("/products", authenticate, async (req, res) => {
   try {
+    const user = req.user;
+    const consumer = await User.findById(user._id);
+    const coordinates = consumer.location?.coordinates;
+
+    const nearbyFarmerIds = await getNearbyFarmerIds(coordinates);
+
     const { category } = req.query;
     const filter = {};
+
+    if (user.role === "farmer") {
+      // Farmer: only own products
+      filter.farmer = user._id;
+    } else if (req.user.role === "consumer") {
+      filter.farmer = {
+        $in: nearbyFarmerIds
+      }
+    };
+
+
     if (category && category.toLowerCase() !== "all") {
       filter.category = category;
     }
+
     const products = await Product.find(filter).populate('farmer', 'username location');
     res.status(200).json({
       success: true,
       products
     });
+
   } catch (error) {
     console.error("Error fetching products:", error);
     res.status(500).json({ success: false, message: "Server Error" });
@@ -1030,7 +1128,18 @@ app.post("/create-user", async (req, res) => {
     const phone = String(req.body.phone ?? "").trim();
     const password = req.body.password;
     const role = req.body.role;
-    const location = req.body.location?.trim() || "";
+    const requestedLocation = req.body.location;
+    const location = role === "farmer" && requestedLocation
+      ? {
+        type: "Point",
+        coordinates: Array.isArray(requestedLocation.coordinates)
+          ? requestedLocation.coordinates
+          : undefined,
+        address: typeof requestedLocation.address === "string"
+          ? requestedLocation.address.trim()
+          : ""
+      }
+      : undefined;
 
     if (!email || !username || !phone || !password) {
       return res.status(400).json({
@@ -1062,7 +1171,8 @@ app.post("/create-user", async (req, res) => {
       password: hashedPassword,
       role,
       phone,
-      location
+      location,
+      locationUpdatedAt: location?.coordinates ? new Date() : null
     });
 
     const token = jwt.sign(

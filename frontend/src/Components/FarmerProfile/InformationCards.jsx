@@ -9,7 +9,7 @@ function InformationCards({ modalOpen, user }) {
                     { icon: "👤", label: "Full name", value: user.username },
                     { icon: "📞", label: "Phone", value: user.phone },
                     { icon: "✉️", label: "Email", value: user.email },
-                    { icon: "✉️", label: "Location", value: user.location }
+                    { icon: "📍", label: "Location", value: user.location?.address || "Not set" }
                 ]}
                 onEdit={() => modalOpen("personal")}
             />

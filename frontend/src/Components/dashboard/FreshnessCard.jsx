@@ -1,6 +1,5 @@
 import { getCategoryFreshnessStats } from '../../utils/Freshness';
 function FreshnessCard({ farmerProducts }) {
-  console.log(farmerProducts);
   const products = getCategoryFreshnessStats(farmerProducts);
 
   const getTimeAgo = (updatedAt) => {

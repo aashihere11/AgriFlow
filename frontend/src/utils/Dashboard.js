@@ -1,5 +1,5 @@
 export const getGreeting = () => {
-    const hour = new Date().getHours(); 
+    const hour = new Date().getHours();
 
     if (hour >= 5 && hour < 12) {
         return "Good Morning";
@@ -8,7 +8,7 @@ export const getGreeting = () => {
     } else if (hour >= 17 && hour < 21) {
         return "Good Evening";
     } else {
-        return "Good Night"; 
+        return "Good Night";
     }
 };
 
@@ -16,7 +16,7 @@ const getStartOfCurrentWeek = () => {
     const today = new Date();
 
     const day = today.getDay();
-
+    
     const diffToMonday = day === 0 ? -6 : 1 - day;
 
     const monday = new Date(today);
@@ -28,6 +28,14 @@ const getStartOfCurrentWeek = () => {
     return monday;
 
 }
+
+const getIndiaDateKey = (value) =>
+    new Date(value).toLocaleDateString('en-IN', {
+        timeZone: 'Asia/Kolkata',
+        weekday: 'long',
+        day: 'numeric',
+        month: 'short'
+    });
 
 export const thisWeekOrders = (allOrderItems) => {
     if (!allOrderItems) return [];
@@ -45,26 +53,21 @@ export const dailyEarnings = (WeekOrders) => {
     const today = new Date();
     const monday = getStartOfCurrentWeek();
     const currentDayNumber = today.getDay() === 0 ? 7 : today.getDay();
+  
     for (let i = 0; i < currentDayNumber; i++) {
-        const d = new Date();
-        d.setDate(monday.getDate() + i);
+        // Clone Monday; using today's date here can turn Nov 30 into Dec 30.
+        const d = new Date(monday);
 
-        const dateKey = d.toLocaleDateString('en-IN', {
-            weekday: "long",
-            day: 'numeric',
-            month: "short"
-        });
+        d.setDate(d.getDate() + i);
+     
+        const dateKey = getIndiaDateKey(d);
         earningsMap[dateKey] = 0;
 
     }
     if (!WeekOrders || !Array.isArray(WeekOrders)) return earningsMap;
 
     return WeekOrders.reduce((acc, order) => {
-        const dateKey = new Date(order.createdAt).toLocaleDateString('en-IN', {
-            weekday: "long",
-            day: 'numeric',
-            month: "short"
-        })
+        const dateKey = getIndiaDateKey(order.createdAt);
 
         if (acc[dateKey] === undefined) {
             acc[dateKey] = 0;
@@ -90,18 +93,25 @@ export const todayEarning = (weekOrders) => {
     const today = new Date();
     const date = today.getDate();
 
-    return (Array.isArray(weekOrders) ? weekOrders : []).filter((order) =>
-        new Date(order.createdAt) === date).reduce((sum, item) => sum + ((item.price || 0) * (item.quantity || 1)), 0);
+    return (Array.isArray(weekOrders) ? weekOrders : []).filter((order) => {
+        const orderDate = new Date(order.createdAt);
+
+        return (
+            orderDate.getFullYear() === today.getFullYear() &&
+            orderDate.getMonth() === today.getMonth() &&
+            orderDate.getDate() === today.getDate()
+        );
+    }).reduce((sum, item) => sum + ((item.price || 0) * (item.quantity || 1)), 0);
 }
 
 
-export const getWeeklyGrowth = (allOrderItems = []) =>{
+export const getWeeklyGrowth = (allOrderItems = []) => {
     const now = new Date();
     const day = now.getDay();
     const diffToMonday = day === 0 ? -6 : 1 - day;
 
-   const thisWeekStart= new Date(now);
-    thisWeekStart.setDate(now.getDate() +  diffToMonday);
+    const thisWeekStart = new Date(now);
+    thisWeekStart.setDate(now.getDate() + diffToMonday);
     thisWeekStart.setHours(0, 0, 0, 0);
 
     const lastWeekStart = new Date(thisWeekStart);
@@ -113,17 +123,17 @@ export const getWeeklyGrowth = (allOrderItems = []) =>{
     let thisWeekTotal = 0;
     let lastWeekTotal = 0;
 
-    allOrderItems.forEach((order) =>{
+    allOrderItems.forEach((order) => {
         const orderDate = new Date(order.createdAt);
         const amount = (order.price || 0) * (order.quantity || 1);
 
-        if(orderDate >= thisWeekStart && orderDate <= now){
+        if (orderDate >= thisWeekStart && orderDate <= now) {
             thisWeekTotal += amount;
-        }else if(orderDate >= lastWeekStart && orderDate <= lastWeekSameTime){
+        } else if (orderDate >= lastWeekStart && orderDate <= lastWeekSameTime) {
             lastWeekTotal += amount;
         }
     })
-   
+
     let percentage = 0;
     if (lastWeekTotal === 0) {
         percentage = thisWeekTotal > 0 ? 100 : 0;
@@ -158,16 +168,16 @@ export const getTodayOrderStats = (allOrderItems = []) => {
         const orderDate = new Date(order.createdAt);
 
         if (orderDate >= startOfToday) {
-            todayList.push(order); 
+            todayList.push(order);
         } else if (orderDate >= startOfYesterday && orderDate < startOfToday) {
-            yesterdayCount++; 
+            yesterdayCount++;
         }
     });
 
     const todayCount = todayList.length;
-    const diff = todayCount - yesterdayCount; 
+    const diff = todayCount - yesterdayCount;
 
-   
+
     let percentage = 0;
     if (yesterdayCount === 0) {
         percentage = todayCount > 0 ? 100 : 0;
@@ -175,9 +185,9 @@ export const getTodayOrderStats = (allOrderItems = []) => {
         percentage = (diff / yesterdayCount) * 100;
     }
 
-    return {                             
-        todayCount,                                                    
+    return {
+        todayCount,
         percentage: Math.abs(percentage).toFixed(1),
-        isPositive: diff >= 0           
+        isPositive: diff >= 0
     };
 };

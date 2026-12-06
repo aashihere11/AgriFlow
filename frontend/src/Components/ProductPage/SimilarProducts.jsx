@@ -64,7 +64,7 @@ function SimilarProducts({ productId }) {
           >
             <div className="flex items-center justify-center p-1 md:w-50 md:h-50">
               <img
-                src={product.image}
+                src={product.image.url}
                 alt={product.name}
                 className="w-full h-full object-cover"
               />

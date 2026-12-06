@@ -29,7 +29,7 @@ export default function MediaCard({ product, onClick }) {
     
             <p className='m-0 text-sm md:text-base font-medium'>👤 {product.farmer?.username || "Rahul"}</p>     
     
-                <p className='m-0 text-sm md:text-base font-medium'>📍 {product.farmer.location}</p>      
+                <p className='m-0 text-sm md:text-base font-medium'>📍 {product.farmer.location?.address || "Location unavailable"}</p>
         </div>
 
         {/* Price & Add Button */}

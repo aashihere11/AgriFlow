@@ -12,6 +12,8 @@ function FarmerProfilePage() {
   const [modalIsOpen, setModalIsOpen] = useState(false);
   const [modalType, setModalType] = useState(null);
   const [error, setError] = useState("");
+  const [locationLoading, setLocationLoading] = useState(false);
+  const [locationMessage, setLocationMessage] = useState("");
   const capitalizedWord = user.username.charAt(0).toUpperCase();
 
 
@@ -36,7 +38,7 @@ function FarmerProfilePage() {
     username: user.username,
     phone: user.phone,
     email: user.email,
-    location: user.location,
+    location: user.location?.address || "",
 
     // bank
     bankName: user.bankName || "",
@@ -52,7 +54,7 @@ function FarmerProfilePage() {
         username: user.username || "",
         phone: user.phone || "",
         email: user.email || "",
-        location: user.location || "",
+        location: user.location?.address || "",
         bankName: user.bankName || "",
         accountHolderName: user.accountHolderName || "",
         accountNumber: user.accountNumber || "",
@@ -82,7 +84,14 @@ function FarmerProfilePage() {
     try {
       const response = await axios.patch(
         "http://localhost:3000/update/personal-info",
-        form,
+        {
+          ...form,
+          location: {
+            type: "Point",
+            coordinates: user.location?.coordinates,
+            address: form.location.trim()
+          }
+        },
         { withCredentials: true }
       );
 
@@ -96,6 +105,61 @@ function FarmerProfilePage() {
     } catch (error) {
       setError(error.response?.data?.message || error.message || "Something went wrong!");
     }
+  };
+
+
+  const handleLocationUpdate = () => {
+    if (!navigator.geolocation) {
+      setLocationMessage("GPS is not supported by your browser.");
+      return;
+    }
+
+    setLocationLoading(true);
+    setLocationMessage("");
+
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        try {
+          const { latitude, longitude } = position.coords;
+
+          const response = await axios.patch(
+            "http://localhost:3000/update/location",
+            {
+              location: {
+                type: "Point",
+                longitude, 
+                latitude
+              }
+            },
+            { withCredentials: true }
+          );
+
+          if (response.data.success) {
+            setUser((prevUser) => ({
+              ...prevUser,
+              location: response.data.user.location
+            }));
+
+            setLocationMessage("Farm location updated successfully!");
+          }
+        } catch (error) {
+          setLocationMessage(
+            error.response?.data?.message || "Unable to update location."
+          );
+        } finally {
+          setLocationLoading(false);
+        }
+      },
+      () => {
+        setLocationLoading(false);
+        setLocationMessage("Please allow GPS permission to update location.");
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 15000,
+        maximumAge: 60000
+      }
+    );
   };
 
   if (!user) {
@@ -124,24 +188,38 @@ function FarmerProfilePage() {
 
       </div>
 
-      {/* STATS */}
-      <div className="flex items-center justify-center gap-3 mb-4 ">
-        {[
-          { label: "Orders delivered", value: 38 },
-          { label: "Rating", value: 4.8 },
-          { label: "Products listed", value: 12 },
-        ].map(stat => (
-          <div key={stat.label} className="bg-white border border-gray-200 rounded-xl p-3 text-center w-20 h-20 md:w-40 md:h-30 ">
-            <p className="text-xs sm:text-base md:text-2xl font-medium text-[#1a5c2e] m-0">{stat.value}</p>
-            <p className="text-[7px] sm:text-base md:text-xl text-gray-400 mt-1 m-0">{stat.label}</p>
-          </div>
-        ))}
+
+
+      {/* FARM LOCATION */}
+      <div className="max-w-xs text-center mr-auto bg-white border border-gray-200 rounded-xl p-2 mt-4">
+
+        <p className=" text-sm md:text-xl font-semibold text-[#1a5c2e]">
+          Update Location
+        </p>
+
+        <button
+          type="button"
+          onClick={handleLocationUpdate}
+          disabled={locationLoading}
+          className="!rounded-lg border border-[#2d6a4f] px-2 py-1 !text-xs font-semibold text-[#2d6a4f] transition hover:bg-[#e8f5eb] disabled:cursor-wait disabled:opacity-60"
+        >
+          {locationLoading ? 'Finding location…' : '⌖ Use my location'}
+        </button>
+
+        {locationMessage && (
+          <p className="text-sm mt-3 text-gray-600">
+            {locationMessage}
+          </p>
+        )}
+
       </div>
+
 
       {/* information cards */}
       <InformationCards modalOpen={modalOpen}
         user={user}
       />
+
 
       <Modal isOpen={modalIsOpen}
         error={error}

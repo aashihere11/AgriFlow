@@ -18,7 +18,7 @@ export const featuredProducts = [
  
 export const whyCards = [
   { icon: "🌾", title: "Direct from farmers",  desc: "No middlemen — buy directly from local farmers at fair prices." },
-  { icon: "🚚", title: "Same day delivery",     desc: "Morning harvest, evening delivery — freshest produce guaranteed." },
+  { icon: "🚚", title: "Fast delivery",     desc: "Fast and fresh delivery" },
   { icon: "💰", title: "Save up to 30%",        desc: "Better prices than supermarkets — farmers earn more, you pay less." },
 ];
  

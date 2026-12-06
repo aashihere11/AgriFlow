@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import Navbar from '../Components/Navbar';
 import MediaCard from '../Components/MediaCard';
 import HeroBanner from '../Components/Banner';
-import { stats, categories, featuredProducts, whyCards } from '../data/Homedata';
+import { stats, categories,  whyCards } from '../data/Homedata';
 import CircularProgress from '@mui/material/CircularProgress';
 import axios from 'axios'
 import { useNavigate } from "react-router-dom";
