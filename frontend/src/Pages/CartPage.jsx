@@ -11,14 +11,22 @@ function CartPage() {
   const navigate = useNavigate();
   const [items, setItems] = useState([]);
   const [checkedIds, setCheckedIds] = useState([]);
+  const validItems = items.filter((item) => item?.product);
   const allChecked = checkedIds.length === items.length;
   const someChecked = checkedIds.length > 0 && checkedIds.length < items.length;
-  const { user } = useAuth();
+ const { user, loading: authLoading } = useAuth();
   const [loading, setLoading] = useState(true);
 
 
   useEffect(() => {
+    
     const fetchCart = async () => {
+      if (authLoading) return;
+
+      if (!user?._id) {
+      setLoading(false);
+      return;
+    }
       try {
         const response = await axios.get(`http://localhost:3000/cart/${user._id}`, { withCredentials: true });
         if (response.data.success) {
@@ -26,15 +34,16 @@ function CartPage() {
           setLoading(false);
         }
 
-      } catch (error) {
+      }catch (error) {
         console.error("Error fetching cart:", error);
-        throw error;
+      } finally {
+        setLoading(false);
       }
     }
     fetchCart();
-  }, [])
-
+  }, [user?._id, authLoading])
   
+  console.log(validItems);
   const handleCheck = (itemId) => {
     setCheckedIds(prev => {
       if (prev.includes(itemId)) {
@@ -82,7 +91,7 @@ function CartPage() {
       if (response.data.success) {
         setItems(prev =>
           prev.map(item =>
-            item.product._id === itemId ? { ...item, quantity: newQty } : item
+            item.product?._id === itemId ? { ...item, quantity: newQty } : item
           )
         );
       }
@@ -109,7 +118,7 @@ function CartPage() {
         <Navbar/>
 
         {/* SCROLLABLE ITEMS */}
-        {items.length === 0 ? (
+        {validItems.length === 0 ? (
           <div className="text-center py-12 col-span-2">
             <div className="text-xl md:text-7xl mb-3">🛒</div>
             <p className="text-sm md:text-lg text-gray-400 m-0">Your cart is empty</p>
@@ -144,16 +153,16 @@ function CartPage() {
                     className="w-4 h-4 accent-[#2e8a48] cursor-pointer"
                   />
                   <span className="text-sm md:text-lg font-medium text-gray-700">Select all</span>
-                  <span className="text-xs md:text-lg text-gray-400 ml-auto">{items.length} items</span>
+                  <span className="text-xs md:text-lg text-gray-400 ml-auto">{validItems.length} items</span>
                 </div>
 
                 <div className="overflow-y-auto max-h-[420px] "
                   style={{ scrollbarWidth: "thin", scrollbarColor: "#a8e0b5 #f9fafb" }}>
-                  {items.map(item => (
+                  {validItems.map(item => (
                     <CartItem
                       key={item.product._id}
                       item={item}
-                      Checked={checkedIds.includes(item.product._id)}
+                      Checked={checkedIds.includes(item.product?._id)}
                       onCheck={handleCheck}
                       onQtyChange={handleQtyChange}
                       onDelete={handleDelete}

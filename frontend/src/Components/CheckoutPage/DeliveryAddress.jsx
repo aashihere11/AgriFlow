@@ -51,6 +51,7 @@ function DeliveryAddress({ form, handleChange }) {
         <div className="flex flex-col gap-1 mt-3">
           <label className="text-xs md:text-base text-gray-500">State</label>
           <select name="state" value={form.state}
+          onChange={handleChange}
             className="px-2 py-2 text-sm md:text-base border border-gray-200 rounded-lg outline-none focus:border-[#5cba78] bg-white">
             <option>Maharashtra</option>
             <option>Madhya Pradesh</option>
