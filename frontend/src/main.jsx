@@ -18,13 +18,16 @@ import SignupPage from './Pages/SignupPage.jsx';
 import ProtectedRoute from './Components/ProtectedRoute.jsx';
 import UnauthorizedPage from './Pages/UnauthorizedPage.jsx';
 import { AuthProvider } from './context/AuthContext';
+import GuestRoute from './Components/GuestRoute.jsx';
 
 createRoot(document.getElementById('root')).render(
   <BrowserRouter>
   <AuthProvider>
   <Routes >
-    <Route path="/login" element={<LoginPage />} />
-     <Route path="/signup" element={<SignupPage/>} />
+    <Route element={<GuestRoute />}>
+  <Route path="/login" element={<LoginPage />} />
+  <Route path="/signup" element={<SignupPage />} />
+</Route>
      <Route path="/unauthorized" element={<UnauthorizedPage/>} />
 
 

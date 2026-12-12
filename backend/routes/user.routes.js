@@ -145,19 +145,25 @@ router.post("/login", async (req, res) => {
     }
 });
 
-router.post("/logout", (req, res) => {
+router.post("/logout", authenticate, async(req, res) => {
+    try {
+        res.clearCookie("token", {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === "production",
+            sameSite: "strict",
+            path: "/",
+        });
 
-    res.clearCookie("token", {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "strict",
-        path: "/",
-    });
-
-    res.status(200).json({
-        success: true,
-        message: "Logged out and cookie cleared",
-    });
+        res.status(200).json({
+            success: true,
+            message: "Logged out and cookie cleared",
+        });
+    } catch (error) {
+        return res.status(400).json({
+            success: false,
+            message: "unable to logout!"
+        });
+    }
 
 });
 
@@ -286,72 +292,72 @@ router.patch("/update/location", authenticate, async (req, res) => {
 })
 
 router.get('/my-withdrawals', authenticate, async (req, res) => {
-  try {
-    const farmerId = req.user._id;
-    const withdrawals = await Withdraw.find({ farmerId }).sort({ createdAt: -1 });
+    try {
+        const farmerId = req.user._id;
+        const withdrawals = await Withdraw.find({ farmerId }).sort({ createdAt: -1 });
 
-    // Calculate total withdrawn amount
-    const totalWithdrawn = withdrawals.reduce((sum, item) => sum + item.amount, 0);
+        // Calculate total withdrawn amount
+        const totalWithdrawn = withdrawals.reduce((sum, item) => sum + item.amount, 0);
 
-    res.status(200).json({
-      totalWithdrawn,
-      withdrawals
-    });
-  } catch (error) {
-    res.status(500).json({ message: 'Failed to fetch withdrawals', error: error.message });
-  }
+        res.status(200).json({
+            totalWithdrawn,
+            withdrawals
+        });
+    } catch (error) {
+        res.status(500).json({ message: 'Failed to fetch withdrawals', error: error.message });
+    }
 })
 
 router.post('/withdrawals', authenticate, async (req, res) => {
-  try {
-    const { amount, fee, netReceivable, method, destination } = req.body;
-    const farmerId = req.user._id;
+    try {
+        const { amount, fee, netReceivable, method, destination } = req.body;
+        const farmerId = req.user._id;
 
-    if (!amount || amount <= 0) {
-      return res.status(400).json({ message: 'Invalid withdrawal amount' });
+        if (!amount || amount <= 0) {
+            return res.status(400).json({ message: 'Invalid withdrawal amount' });
+        }
+
+        const withdrawal = await Withdraw.create({
+            farmerId,
+            amount,
+            fee,
+            netReceivable,
+            method,
+            destination
+        });
+
+        res.status(201).json({
+            message: 'Withdrawal processed successfully',
+            withdrawal
+        });
+    } catch (error) {
+        res.status(500).json({ message: 'Server error while processing withdrawal', error: error.message });
     }
-
-    const withdrawal = await Withdraw.create({
-      farmerId,
-      amount,
-      fee,
-      netReceivable,
-      method,
-      destination
-    });
-
-    res.status(201).json({
-      message: 'Withdrawal processed successfully',
-      withdrawal
-    });
-  } catch (error) {
-    res.status(500).json({ message: 'Server error while processing withdrawal', error: error.message });
-  }
 })
 
 router.patch("/users/update-welcome-status", authenticate, async (req, res) => {
-  try {
-    const userId = req.user._id;
+    try {
+        const userId = req.user._id;
 
-    const user = await User.findByIdAndUpdate(
-      userId,
-      { hasSeenWelcomeModal: true },
-      { returnDocument: 'after' }
-    ).select("-password");
+        const user = await User.findByIdAndUpdate(
+            userId,
+            { hasSeenWelcomeModal: true },
+            { returnDocument: 'after' }
+        ).select("-password");
 
 
-    if (!user) {
-      return res.status(404).json({ success: false, message: "User not found" });
+        if (!user) {
+            return res.status(404).json({ success: false, message: "User not found" });
+        }
+
+        res.status(200).json({
+            success: true,
+            message: "Welcome status updated successfully",
+            user
+        });
+    } catch (error) {
+        res.status(500).json({ success: false, message: error.message });
     }
-
-    res.status(200).json({
-      success: true,
-      message: "Welcome status updated successfully",
-      user
-    });
-  } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
-  }
 })
 
 

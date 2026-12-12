@@ -14,7 +14,7 @@ import { useAuth } from '../context/AuthContext';
 import axios from 'axios';
 export default function TemporaryDrawer() {
     const [open, setOpen] = React.useState(false);
-    const { user } = useAuth();
+    const { user, setUser } = useAuth();
     const userRole = user?.role;
     const navigate = useNavigate();
     const toggleDrawer = (newOpen) => () => {
@@ -38,6 +38,7 @@ export default function TemporaryDrawer() {
             try {
                 const res = await axios.post("http://localhost:3000/logout", {}, { withCredentials: true });
                 if (res.data.success) {
+                    setUser(null);
                     navigate(item.path);
                     setOpen(false);
                 }
