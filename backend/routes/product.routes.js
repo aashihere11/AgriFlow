@@ -4,6 +4,7 @@ const authenticate = require("../middleware/authenticate.js");
 const Product = require("../Models/Product.js");
 const User = require("../Models/User.js");
 const Review = require("../Models/Review.js");
+const Cart = require("../Models/Cart.js")
 const { toFile } = require("@imagekit/nodejs");
 const multer = require("multer");
 const { imagekit } = require("../config/client.js");
