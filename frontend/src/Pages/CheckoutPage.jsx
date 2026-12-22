@@ -64,19 +64,25 @@ function CheckoutPage() {
         order_id: order.id,
 
         handler: async function (response) {
-          const verifyData = {
-            razorpay_order_id: response.razorpay_order_id,
-            razorpay_payment_id: response.razorpay_payment_id,
-            razorpay_signature: response.razorpay_signature,
+          try {
+            const verifyData = {
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature,
+            };
 
-          };
+            const verifyRes = await axios.post(
+              "http://localhost:3000/payment/verify",
+              { verifyData, checkoutItems, form, slot },
+              { withCredentials: true }
+            );
 
-          const verifyRes = await axios.post('http://localhost:3000/payment/verify', { verifyData, checkoutItems, form, slot }, { withCredentials: true });
-
-          if (verifyRes.data.success) {
-            navigate(`/order-success?orderId=${response.razorpay_order_id}`);
-          } else {
-            alert("Verification Failed!");
+            if (verifyRes.data.success) {
+              navigate(`/order-success?orderId=${response.razorpay_order_id}`);
+            }
+          } catch (error) {
+            console.error("Payment verification failed:", error.response?.data || error);
+            alert("Payment was made, but order verification failed.");
           }
         },
         prefill: {

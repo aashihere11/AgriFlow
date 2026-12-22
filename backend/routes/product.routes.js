@@ -8,9 +8,14 @@ const Cart = require("../Models/Cart.js")
 const { toFile } = require("@imagekit/nodejs");
 const multer = require("multer");
 const { imagekit } = require("../config/client.js");
+const redisClient = require('../config/redis');
+const clearProductCache = require("../utils/cache");
+
 
 const router = express.Router();
 const upload = multer({ storage: multer.memoryStorage() });
+
+
 
 const getNearbyFarmerIds = async (consumerCoordinates) => {
   const nearbyFarmers = await User.aggregate([
@@ -42,13 +47,24 @@ const getNearbyFarmerIds = async (consumerCoordinates) => {
 router.get('/farmer/:farmerId', authenticate, async (req, res) => {
   try {
     const { farmerId } = req.params;
+    const cacheKey = `farmer:products:${farmerId}`
 
+    const cachedProducts = await redisClient.get(cacheKey);
+    if (cachedProducts) {
+      console.log('⚡ Serving from Redis Cache');
+      return res.status(200).json({
+        success: true,
+        source: 'cache',
+        products: JSON.parse(cachedProducts),
+      });
+    }
     // Database se us farmer ke saare products dhoondo
     const products = await Product.find({ farmer: farmerId });
 
     if (!products || products.length === 0) {
       return res.status(404).json({ message: "No products found for this farmer." });
     }
+    await redisClient.setEx(cacheKey, 3600, JSON.stringify(products));
 
     res.status(200).json({ success: true, products });
   } catch (error) {
@@ -104,6 +120,8 @@ router.patch('/product/edit/:id', authenticate, upload.single("image"), async (r
       return res.status(404).json({ success: false, message: "Product nahi mila!" });
     }
 
+    await clearProductCache(id, updatedProduct.farmer);
+
     res.status(200).json({
       success: true,
       message: "Product successfully updated ✨",
@@ -120,9 +138,11 @@ router.delete('/product/delete/:id', authenticate, async (req, res) => {
 
     const deletedProduct = await Product.findByIdAndDelete(id);
 
+
     if (!deletedProduct) {
       return res.status(404).json({ success: false, message: "Product Not Found" });
     }
+    await clearProductCache(id, deletedProduct.farmer);
 
     await Cart.updateMany(
       {},
@@ -180,6 +200,8 @@ router.post(
         farmer: req.user._id,
       });
 
+      await clearProductCache(null, req.user._id);
+
       return res.status(201).json({
         success: true,
         message: "Product created successfully",
@@ -204,7 +226,17 @@ router.get('/products/:id/similar', authenticate, async (req, res) => {
     if (!mongoose.isValidObjectId(productId)) {
       return res.status(400).json({ success: false, message: "Invalid product id" });
     }
+    const cacheKey = `similar:${productId}`
 
+    const cachedSimilar = await redisClient.get(cacheKey);
+    if (cachedSimilar) {
+      console.log(`⚡ Serving Product Detail from Cache [${cacheKey}]`);
+      return res.status(200).json({
+        success: true,
+        source: "cache",
+        product: JSON.parse(cachedProduct)
+      });
+    }
     const product = await Product.findById(productId).select('category');
 
     if (!product) {
@@ -217,6 +249,8 @@ router.get('/products/:id/similar', authenticate, async (req, res) => {
     })
       .populate('farmer', 'username location')
       .limit(4);
+
+    await redisClient.setEx(cacheKey, 3600, JSON.stringify(product));
 
     return res.status(200).json({ success: true, products });
   } catch (error) {
@@ -235,7 +269,17 @@ router.get('/products/:id', async (req, res) => {
         message: "Invalid product id"
       });
     }
+    const cacheKey = `product:${productId}`;
 
+    const cachedProduct = await redisClient.get(cacheKey);
+    if (cachedProduct) {
+      console.log(`⚡ Serving Product Detail from Cache [${cacheKey}]`);
+      return res.status(200).json({
+        success: true,
+        source: "cache",
+        product: JSON.parse(cachedProduct)
+      });
+    }
     const product = await Product.findById(productId)
       .populate('farmer', 'username location');
 
@@ -245,6 +289,8 @@ router.get('/products/:id', async (req, res) => {
         message: "Product nahi mila!"
       });
     }
+
+    await redisClient.setEx(cacheKey, 3600, JSON.stringify(product));
     res.status(200).json({
       success: true,
       product
@@ -262,20 +308,29 @@ router.get('/products/:id', async (req, res) => {
 router.get("/products", authenticate, async (req, res) => {
   try {
     const user = req.user;
+    const category = req.query.category ? req.query.category.toLowerCase() : "all";
+    const cacheKey = `products:${user.role}:${user._id}:${category}`;
 
-    const consumer = await User.findById(user._id);
-    const coordinates = consumer.location?.coordinates;
+    const cachedProducts = await redisClient.get(cacheKey);
 
-    const nearbyFarmerIds = await getNearbyFarmerIds(coordinates);
+    if (cachedProducts) {
+      console.log('⚡ Serving from Redis Cache');
+      return res.status(200).json({
+        success: true,
+        source: 'cache',
+        products: JSON.parse(cachedProducts),
+      });
+    }
 
-
-    const { category } = req.query;
     const filter = {};
 
     if (user.role === "farmer") {
       // Farmer: only own products
       filter.farmer = user._id;
     } else if (req.user.role === "consumer") {
+      const consumer = await User.findById(user._id);
+      const coordinates = consumer.location?.coordinates;
+      const nearbyFarmerIds = await getNearbyFarmerIds(coordinates);
       filter.farmer = {
         $in: nearbyFarmerIds
       }
@@ -286,6 +341,7 @@ router.get("/products", authenticate, async (req, res) => {
       filter.category = category;
     }
     const products = await Product.find(filter).populate('farmer', 'username location');
+    await redisClient.setEx(cacheKey, 3600, JSON.stringify(products));
     res.status(200).json({
       success: true,
       products

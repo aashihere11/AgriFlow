@@ -5,6 +5,7 @@ const Order = require("../Models/Order.js");
 const crypto = require("crypto");
 const router = express.Router();
 const { razorpay } = require("../config/client");
+const clearProductCache = require("../utils/cache");
 
 
 router.post('/payment/verify', authenticate, async (req, res) => {
@@ -40,7 +41,8 @@ router.post('/payment/verify', authenticate, async (req, res) => {
           farmer: item.farmerId,
 
           status: 'Pending'
-        })),
+        }
+      )),
         shippingAddress: form,
         slot: slot,
         paymentInfo: {
@@ -53,6 +55,14 @@ router.post('/payment/verify', authenticate, async (req, res) => {
         overallStatus: 'Placed'
       });
       await newOrder.save();
+
+        for (const item of checkoutItems) {
+        const productId = item.product?._id || item.product;
+        await Product.findByIdAndUpdate(productId, {
+          $inc: { stock: -item.quantity }
+        });
+        await clearProductCache(productId, item.farmerId);
+      }
 
       return res.json({ success: true, message: "Payment verified & Order saved successfully!" });
 
