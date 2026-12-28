@@ -15,7 +15,7 @@ function SimilarProducts({ productId }) {
 
       try {
         const response = await axios.get(
-          `http://localhost:3000/products/${productId}/similar`,
+          `http://localhost:3000/api/products/products/${productId}/similar`,
           { withCredentials: true }
         );
 

@@ -38,7 +38,7 @@ function MyProductsPage() {
   useEffect(() => {
     const fetchFarmerProducts = async () => {
       try {
-        const response = await axios.get(`http://localhost:3000/farmer/${farmerId}`, { withCredentials: true });
+        const response = await axios.get(`http://localhost:3000/api/products/farmer/${farmerId}`, { withCredentials: true });
 
         if (response.data.success) {
           setFarmerProducts(response.data.products);

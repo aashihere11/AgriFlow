@@ -46,7 +46,7 @@ function Modal({ mode, isOpen, onClose, setForm, form, isFormValid, setFarmerPro
         formData.append("category", form.category);
         formData.append("image", form.image);
         try {
-            const response = await axios.post("http://localhost:3000/products/createproduct", formData, { withCredentials: true });
+            const response = await axios.post("http://localhost:3000/api/products/products/createproduct", formData, { withCredentials: true });
 
             if (response.data && response.data.success) {
                 setFarmerProducts((previousProducts) => [
@@ -78,7 +78,7 @@ function Modal({ mode, isOpen, onClose, setForm, form, isFormValid, setFarmerPro
         }
 
         try {
-            const response = await axios.patch(`http://localhost:3000/product/edit/${form._id}`, formData, { withCredentials: true });
+            const response = await axios.patch(`http://localhost:3000/api/products/product/edit/${form._id}`, formData, { withCredentials: true });
 
 
             if (response.data.success) {
@@ -104,7 +104,7 @@ function Modal({ mode, isOpen, onClose, setForm, form, isFormValid, setFarmerPro
 
         try {
             setIsGeneratingDescription(true);
-            const response = await axios.post("http://localhost:3000/generate-description",
+            const response = await axios.post("http://localhost:3000/api/ai/generate-description",
                 { productName: form.name, category: form.category }, { withCredentials: true });
 
             if (response.data.success) {
@@ -135,7 +135,7 @@ function Modal({ mode, isOpen, onClose, setForm, form, isFormValid, setFarmerPro
             formData.append("unit", form.unit || "Kg");
 
             const response = await axios.post(
-                "http://localhost:3000/analyze-product-image",
+                "http://localhost:3000/api/ai/analyze-product-image",
                 formData,
                 { withCredentials: true }
             );

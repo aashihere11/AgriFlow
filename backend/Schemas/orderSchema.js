@@ -66,6 +66,7 @@ const orderSchema = new mongoose.Schema(
             type: String,
             required: true,
             default: 'Pending',
+            enum: ['Pending', 'Paid', 'Failed', 'Refunded'],
         },
 
 
@@ -73,14 +74,15 @@ const orderSchema = new mongoose.Schema(
             type: String,
             required: true,
             default: 'Placed',
-            enum: ['Placed', 'Packed', 'Processing', 'On The Way', 'Delivered']
+            enum: ['Pending', 'Placed', 'Processing', 'Packed', 'On The Way', 'Delivered', 'Cancelled']
         },
 
 
         isPartialDelivery: {
             type: Boolean,
             default: false
-        }
+        },
+        expiresAt: { type: Date },
     },
     {
         timestamps: true,

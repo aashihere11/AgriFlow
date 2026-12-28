@@ -30,7 +30,7 @@ function HomePage() {
     setShowWelcomeModal(false);// Modal hatao
     try {
 
-      const response = await axios.patch("http://localhost:3000/users/update-welcome-status", {}, { withCredentials: true });
+      const response = await axios.patch("http://localhost:3000/api/users/users/update-welcome-status", {}, { withCredentials: true });
       if (response.data.success) {
         setUser(response.data.user);
         console.log(user);
@@ -44,7 +44,7 @@ function HomePage() {
   useEffect(() => {
     const fetchProducts = async () => {
       try {
-        const response = await axios.get(`http://localhost:3000/products?category=${activeCategory}`, {
+        const response = await axios.get(`http://localhost:3000/api/products/products?category=${activeCategory}`, {
           withCredentials: true
         });
         if (response.data.success) {

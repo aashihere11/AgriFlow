@@ -36,7 +36,7 @@ function ProductCard({ setFarmerProducts, farmerProducts, onClick, product, setM
     if (!window.confirm("DO YOU REALLY WANT TO DELETE THE PRODUCT")) return;
 
     try {
-      const response = await axios.delete(`http://localhost:3000/product/delete/${id}`, { withCredentials: true });
+      const response = await axios.delete(`http://localhost:3000/api/products/product/delete/${id}`, { withCredentials: true });
       if (response.data.success) {
         setFarmerProducts(farmerProducts.filter(p => p._id !== id));
       }

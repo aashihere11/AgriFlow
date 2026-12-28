@@ -91,7 +91,7 @@ export default function SignupForm() {
       }
 
       const response = await axios.post(
-        "http://localhost:3000/create-user",
+        "http://localhost:3000/api/users/create-user",
         {
           ...formData,
           role,

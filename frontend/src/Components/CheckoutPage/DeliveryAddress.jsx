@@ -27,7 +27,7 @@ function DeliveryAddress({ form, handleChange }) {
 
 
         <div className="flex flex-col gap-1 mt-3">
-          <label className="text-xs md:text-base text-gray-500">Address (optional)</label>
+          <label className="text-xs md:text-base text-gray-500">Address</label>
           <input type="text" name="address" value={form.address} onChange={handleChange}
             placeholder="Area, Landmark"
             className="px-2 py-2 text-sm md:text-base border border-gray-200 rounded-lg outline-none focus:border-[#5cba78]" />

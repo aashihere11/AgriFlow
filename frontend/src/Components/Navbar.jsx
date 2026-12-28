@@ -29,7 +29,7 @@ function Navbar({ rightContent }) {
           const { latitude, longitude } = position.coords;
 
           const response = await axios.patch(
-            "http://localhost:3000/update/location",
+            "http://localhost:3000/api/users/update/location",
             {
               location: {
                 type: "Point",

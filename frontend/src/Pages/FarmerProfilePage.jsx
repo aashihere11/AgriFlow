@@ -83,7 +83,7 @@ function FarmerProfilePage() {
 
     try {
       const response = await axios.patch(
-        "http://localhost:3000/update/personal-info",
+        "http://localhost:3000/api/users/update/personal-info",
         {
           ...form,
           location: {
@@ -123,7 +123,7 @@ function FarmerProfilePage() {
           const { latitude, longitude } = position.coords;
 
           const response = await axios.patch(
-            "http://localhost:3000/update/location",
+            "http://localhost:3000/api/users/update/location",
             {
               location: {
                 type: "Point",

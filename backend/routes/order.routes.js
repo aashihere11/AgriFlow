@@ -1,7 +1,9 @@
 const express = require("express");
+const mongoose = require('mongoose');
 const authenticate = require("../middleware/authenticate.js");
 const Product = require("../Models/Product.js");
 const Order = require("../Models/Order.js");
+const Cart = require("../Models/Cart.js");
 const crypto = require("crypto");
 const router = express.Router();
 const { razorpay } = require("../config/client");
@@ -9,66 +11,46 @@ const clearProductCache = require("../utils/cache");
 
 
 router.post('/payment/verify', authenticate, async (req, res) => {
-
   try {
-    const { verifyData, checkoutItems, form, slot } = req.body;
+    const { verifyData } = req.body;
     const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = verifyData;
 
 
     const sign = razorpay_order_id + "|" + razorpay_payment_id;
     const expectedSign = crypto
       .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
-      .update(sign.toString())
+      .update(sign)
       .digest("hex");
 
-    let totalAmount = 0;
-    checkoutItems.forEach((item) => {
-      totalAmount += item.price * item.quantity;
-    });
-
-    if (razorpay_signature === expectedSign) {
-
-      const newOrder = new Order({
-        user: req.user._id,
-        orderItems: checkoutItems.map(item => ({
-          name: item.product?.name || item.name,
-          image: item.product?.image?.url || item.image,
-          price: item.price,
-          unit: item.product?.unit || item.unit,
-          quantity: item.quantity,
-          product: item.product?._id || item.product,
-
-          farmer: item.farmerId,
-
-          status: 'Pending'
-        }
-      )),
-        shippingAddress: form,
-        slot: slot,
-        paymentInfo: {
-          razorpay_order_id,
-          razorpay_payment_id,
-          razorpay_signature,
-        },
-        totalAmount: totalAmount,
-        paymentStatus: 'Paid',
-        overallStatus: 'Placed'
-      });
-      await newOrder.save();
-
-        for (const item of checkoutItems) {
-        const productId = item.product?._id || item.product;
-        await Product.findByIdAndUpdate(productId, {
-          $inc: { stock: -item.quantity }
-        });
-        await clearProductCache(productId, item.farmerId);
-      }
-
-      return res.json({ success: true, message: "Payment verified & Order saved successfully!" });
-
-    } else {
-      return res.status(400).json({ success: false, message: "Invalid signature!" });
+    if (expectedSign !== razorpay_signature) {
+      return res.status(400).json({ success: false, message: "Invalid signature" });
     }
+
+    const order = await Order.findOneAndUpdate(
+      {
+        user: req.user._id, "paymentInfo.razorpay_order_id": razorpay_order_id,
+        paymentStatus: 'Pending'
+      },
+      {
+        paymentStatus: 'Paid', overallStatus: 'Placed',
+        "paymentInfo.razorpay_payment_id": razorpay_payment_id,
+        "paymentInfo.razorpay_signature": razorpay_signature
+      },
+      { new: true }
+    );
+
+    if (!order) {
+      return res.status(409).json({ success: false, message: "Order already processed ya expired" });
+    }
+
+    const orderedIds = order.orderItems.map(item => item.product);
+
+    await Cart.updateOne(
+      { userId: req.user._id },
+      { $pull: { items: { product: { $in: orderedIds } } } }
+    );
+
+    return res.json({ success: true, message: "Payment verified successfully!" });
 
   } catch (error) {
     console.error(error);
@@ -78,19 +60,22 @@ router.post('/payment/verify', authenticate, async (req, res) => {
 
 router.get('/farmer/orders', authenticate, async (req, res) => {
   try {
-    const farmerId = req.user._id;
+   
+    if (!req.user || req.user.role !== 'farmer') {
+      return res.status(403).json({ success: false, message: 'Farmer access required' });
+    }
+    const farmerId = req.user._id.toString();;
 
-    const farmerProducts = await Product.find({ farmer: farmerId }).select('_id');
-    const productIds = farmerProducts.map(p => p._id.toString());
-
-    const orders = await Order.find({ "orderItems.product": { $in: productIds } }).sort({ createdAt: -1 });
+    const orders = await Order.find({
+      "orderItems.farmer": farmerId,
+      paymentStatus: 'Paid'
+    }).sort({ createdAt: -1 });
 
     const modifiedOrders = orders.map(order => {
       const orderObj = order.toObject();
 
-      orderObj.orderItems = orderObj.orderItems.filter(item =>
-        productIds.includes(item.product.toString())
-
+      orderObj.orderItems = (orderObj.orderItems || []).filter(
+        item => item.farmer && item.farmer.toString() === farmerId
       );
 
 
@@ -109,11 +94,8 @@ router.get('/farmer/orders', authenticate, async (req, res) => {
       orders: modifiedOrders
     });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: "Farmer orders fetch karne mein error aayi",
-      error: error.message
-    });
+    console.error(error);
+    res.status(500).json({ success: false, message: "Farmer orders fetch karne mein error aayi" });
   }
 });
 
@@ -141,19 +123,31 @@ router.get('/my-orders', authenticate, async (req, res) => {
 
 // ✅ 100% SECURE CODE
 router.post('/create-order', authenticate, async (req, res) => {
-
+  const session = await mongoose.startSession();
   try {
-    const { checkoutItems } = req.body;
-    let totalAmount = 0;
+    const { checkoutItems, form, slot } = req.body;
 
+    let totalAmount = 0;
+    const orderItems = [];
     for (let item of checkoutItems) {
+      const qty = item.quantity;
+
+      if (!Number.isInteger(qty) || qty < 1) {
+        return res.status(400).json({ success: false, message: "Invalid quantity" });
+      }
       const product = await Product.findById(item.product._id);
 
       if (!product) {
         return res.status(404).json({ success: false, message: "Product not found!" });
       }
 
-      totalAmount += product.price * item.quantity;
+      totalAmount += product.price * qty;
+
+      orderItems.push({
+        product: product._id, name: product.name, price: product.price,
+        image: product.image?.url, unit: product.unit,
+        farmer: product.farmer, quantity: qty, status: 'Pending'
+      });
 
     }
 
@@ -164,10 +158,31 @@ router.post('/create-order', authenticate, async (req, res) => {
     };
 
     const order = await razorpay.orders.create(options);
-    res.json({ success: true, order });
+    await session.withTransaction(async () => {
+      for (const i of orderItems) {
+        const reserved = await Product.findOneAndUpdate(
+          { _id: i.product, stock: { $gte: i.quantity } },
+          { $inc: { stock: -i.quantity } },
+          { session }
+        );
+        if (!reserved) throw new Error("Out of stock");
+      }
+      await Order.create([{
+        user: req.user._id, orderItems, shippingAddress: form, slot, totalAmount,
+        paymentInfo: { razorpay_order_id: order.id },
+        paymentStatus: 'Pending', overallStatus: 'Pending',
+        expiresAt: new Date(Date.now() + 15 * 60 * 1000)
+      }], { session })
+    })
+    for (const i of orderItems) await clearProductCache(i.product, i.farmer);
 
-  } catch (error) {
+    res.json({ success: true, order });
+  }
+  catch (error) {
+    console.error(error);
     res.status(500).json({ success: false, message: "Server error" });
+  } finally {
+    await session.endSession(); // 4. session band
   }
 });
 
@@ -177,6 +192,18 @@ router.put('/update-item-status/:orderId/:itemId', authenticate, async (req, res
     const { orderId, itemId } = req.params;
     const { status } = req.body;
     const farmerId = req.user._id;
+
+    if (req.user.role !== 'farmer') {
+      return res.status(403).json({ success: false, message: 'Farmer access required' });
+    }
+
+    if (!mongoose.isValidObjectId(orderId) || !mongoose.isValidObjectId(itemId)) {
+      return res.status(400).json({ success: false, message: 'Invalid order or item id' });
+    }
+
+    if (!['Packed', 'On The Way', 'Delivered'].includes(status)) {
+      return res.status(400).json({ success: false, message: 'Invalid item status' });
+    }
 
     const order = await Order.findById(orderId);
     if (!order) {
@@ -192,6 +219,19 @@ router.put('/update-item-status/:orderId/:itemId', authenticate, async (req, res
       return res.status(403).json({
         success: false,
         message: "Aapko is item ko update karne ki permission nahi hai!"
+      });
+    }
+
+    const allowedNextStatus = {
+      Pending: 'Packed',
+      Packed: 'On The Way',
+      'On The Way': 'Delivered'
+    };
+
+    if (allowedNextStatus[item.status] !== status) {
+      return res.status(409).json({
+        success: false,
+        message: `Cannot change an item from ${item.status} to ${status}`
       });
     }
 

@@ -5,6 +5,7 @@ const connectDB = require('./config/db');
 const cookieParser = require("cookie-parser");
 dotenv.config();
 connectDB();
+require('./jobs/expireOrders');
 const aiRoutes = require("./routes/ai.routes");
 const reviewRoutes = require("./routes/review.routes");
 const productRoutes = require("./routes/product.routes");
@@ -25,12 +26,12 @@ app.use(cookieParser());
 app.use(express.json());
 
 
-app.use("/", aiRoutes);
-app.use("/", reviewRoutes);
-app.use("/", productRoutes);
-app.use("/", orderRoutes);
-app.use("/", cartRoutes);
-app.use("/", userRoutes);
+app.use("/api/ai", aiRoutes);
+app.use("/api/reviews", reviewRoutes);
+app.use("/api/products", productRoutes);
+app.use("/api/orders", orderRoutes);
+app.use("/api/cart", cartRoutes);
+app.use("/api/users", userRoutes);
 
 
 

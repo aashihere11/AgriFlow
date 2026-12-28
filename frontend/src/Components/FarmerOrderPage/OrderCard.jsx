@@ -13,7 +13,7 @@ function OrderCard({ order, handleStatusUpdate }) {
   const consumer = order.shippingAddress;
 
   return (
-    <div className='p-2'>
+    <div className='p-2'  key={order._id}>
       <div className="bg-white border border-gray-200 rounded-xl p-3">
 
         {/* TOP — ORDER ID + OVERALL STATUS */}

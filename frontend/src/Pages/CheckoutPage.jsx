@@ -14,7 +14,7 @@ function CheckoutPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const cartData = location.state;
-  const user = useAuth();
+  const { user } = useAuth();
   if (!cartData || (!cartData?.fromCart && !cartData?.isDirectBuy)) {
     return navigate('/cart');
   }
@@ -29,7 +29,7 @@ function CheckoutPage() {
     pinCode: "",
     state: "Maharashtra",
   });
-
+ 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
@@ -45,7 +45,7 @@ function CheckoutPage() {
   const handlePayment = async () => {
 
     try {
-      const { data } = await axios.post('http://localhost:3000/create-order', { checkoutItems }, { withCredentials: true });
+      const { data } = await axios.post('http://localhost:3000/api/orders/create-order', { checkoutItems, form, slot }, { withCredentials: true });
 
       if (!data.success) {
         alert('Server error. Failed to create order.');
@@ -53,7 +53,6 @@ function CheckoutPage() {
       }
 
       const order = data.order;
-      console.log(order);
 
       const options = {
         key: import.meta.env.VITE_RAZORPAY_KEY_ID,
@@ -72,8 +71,8 @@ function CheckoutPage() {
             };
 
             const verifyRes = await axios.post(
-              "http://localhost:3000/payment/verify",
-              { verifyData, checkoutItems, form, slot },
+              "http://localhost:3000/api/orders/payment/verify",
+              { verifyData, checkoutItems },
               { withCredentials: true }
             );
 
@@ -86,9 +85,9 @@ function CheckoutPage() {
           }
         },
         prefill: {
-          name: user.username,
-          email: user.email,
-          contact: user.phone
+          name: user?.username || "",
+          email: user?.email || "",
+          contact: user?.phone || "",
         }
       };
 
@@ -97,7 +96,7 @@ function CheckoutPage() {
 
     } catch (error) {
       console.error("Payment error:", error);
-      console.log("error");
+      console.log(error);
       alert("Something went wrong!");
     }
   };

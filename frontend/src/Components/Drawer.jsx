@@ -27,7 +27,7 @@ export default function TemporaryDrawer() {
         { path: "/myorders", label: "Orders", roles: ["consumer"] },
         { path: "/farmer/earnings", label: "Earnings", roles: ["farmer"] },
         { path: "/profile", label: "Profile", roles: ["farmer"] },
-        { path: "farmerorder", label: "orders", roles: ["farmer"] },
+        { path: "/farmerorder", label: "orders", roles: ["farmer"] },
         { path: "/farmer/settings", label: "Settings", roles: ["farmer", "consumer"] },
         { path: "/login", label: "Logout", roles: ["farmer", "consumer"], isLogout: true }
     ];
@@ -36,7 +36,7 @@ export default function TemporaryDrawer() {
     const handleItemClick = async (item) => {
         if (item.isLogout) {
             try {
-                const res = await axios.post("http://localhost:3000/logout", {}, { withCredentials: true });
+                const res = await axios.post("http://localhost:3000/api/users/logout", {}, { withCredentials: true });
                 if (res.data.success) {
                     setUser(null);
                     navigate(item.path);

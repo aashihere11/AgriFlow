@@ -22,7 +22,7 @@ function FarmerOrderPage() {
     try {
 
       const response = await axios.put(
-        `http://localhost:3000/update-item-status/${orderId}/${itemId}`,
+        `http://localhost:3000/api/orders/update-item-status/${orderId}/${itemId}`,
         { status: newStatus },
         { withCredentials: true }
       );
@@ -59,7 +59,7 @@ function FarmerOrderPage() {
   useEffect(() => {
     const fetchFarmerOrders = async () => {
       try {
-        const response = await axios.get('http://localhost:3000/farmer/orders', {
+        const response = await axios.get('http://localhost:3000/api/orders/farmer/orders', {
           withCredentials: true
         });
 
@@ -148,7 +148,6 @@ function FarmerOrderPage() {
         </div>
       ) : (filterOrders.map(order => (
         <OrderCard
-          key={order._id}
           order={order}
           handleStatusUpdate={handleStatusUpdate}
 
