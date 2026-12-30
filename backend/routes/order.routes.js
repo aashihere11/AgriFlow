@@ -9,7 +9,61 @@ const router = express.Router();
 const { razorpay } = require("../config/client");
 const clearProductCache = require("../utils/cache");
 
+router.post("/payment/webhook", async (req, res) => {
+  try {
+    const expected = crypto
+      .createHmac("sha256", process.env.RAZORPAY_WEBHOOK_SECRET)
+      .update(req.rawBody)
+      .digest("hex");
 
+    if (expected !== req.headers['x-razorpay-signature']) {
+      return res.status(400).json({ success: false, message: "Invalid signature" });
+    }
+
+    if (req.body.event !== 'payment.captured') {
+      return res.status(200);
+    }
+
+    const payment = req.body.payload.payment.entity;
+    const filter = { "paymentInfo.razorpay_order_id": payment.order_id };
+
+    const order = await Order.findOneAndUpdate(
+      { ...filter, paymentStatus: "Pending" },
+      { paymentStatus: 'Paid', overallStatus: 'Placed', "paymentInfo.razorpay_payment_id": payment.id },
+      { new: true }
+    );
+
+    if (order) {
+      await Cart.updateOne(
+        { user: order.user },
+        { $pull: { items: { product: { $in: order.orderItems.map(i => i.product) } } } }
+      );
+    } else {
+      const late = await Order.findOneAndUpdate(
+        { ...filter, paymentStatus: 'Failed' },
+        { paymentStatus: 'Refunded', "paymentInfo.razorpay_payment_id": payment.id }
+      );
+
+      if (late) {
+        try {
+          await razorpay.payments.refund(payment.id, { amount: payment.amount });
+        } catch (err) {
+          await Order.updateOne({ _id: late._id }, { paymentStatus: 'Failed' });
+          throw err;
+        }
+      }
+    }
+     res.status(200).json({
+      success: true,
+      message: "webhook successfull"
+  
+    });
+  }
+  catch (error) {
+    console.error("Webhook error:", error);
+    res.sendStatus(500);   // Razorpay dobara bhejega
+  }
+});
 router.post('/payment/verify', authenticate, async (req, res) => {
   try {
     const { verifyData } = req.body;
@@ -60,7 +114,7 @@ router.post('/payment/verify', authenticate, async (req, res) => {
 
 router.get('/farmer/orders', authenticate, async (req, res) => {
   try {
-   
+
     if (!req.user || req.user.role !== 'farmer') {
       return res.status(403).json({ success: false, message: 'Farmer access required' });
     }

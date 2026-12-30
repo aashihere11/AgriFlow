@@ -8,6 +8,7 @@ const cookieParser = require("cookie-parser");
 
 const router = express.Router();
 
+
 router.post("/create-user", async (req, res) => {
     try {
         const username = req.body.username?.trim();
