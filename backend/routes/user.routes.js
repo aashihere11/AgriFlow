@@ -7,6 +7,12 @@ const bcrypt = require("bcryptjs");
 const cookieParser = require("cookie-parser");
 
 const router = express.Router();
+const authCookieOptions = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+    path: "/"
+};
 
 
 router.post("/create-user", async (req, res) => {
@@ -73,11 +79,7 @@ router.post("/create-user", async (req, res) => {
             { expiresIn: "10h" }
         );
 
-        res.cookie("token", token, {
-            httpOnly: true,
-            secure: false,
-            sameSite: "strict"
-        });
+        res.cookie("token", token, { ...authCookieOptions, maxAge: 10 * 60 * 60 * 1000 });
         return res.status(201).json({
             success: true,
             message: "Account created successfully"
@@ -131,11 +133,7 @@ router.post("/login", async (req, res) => {
             { expiresIn: "1h" }
         );
 
-        res.cookie("token", token, {
-            httpOnly: true,
-            secure: false,
-            sameSite: "strict"
-        });
+        res.cookie("token", token, { ...authCookieOptions, maxAge: 60 * 60 * 1000 });
 
         res.json({
             success: true,
@@ -148,12 +146,7 @@ router.post("/login", async (req, res) => {
 
 router.post("/logout", authenticate, async(req, res) => {
     try {
-        res.clearCookie("token", {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: "strict",
-            path: "/",
-        });
+        res.clearCookie("token", authCookieOptions);
 
         res.status(200).json({
             success: true,
