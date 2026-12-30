@@ -15,7 +15,7 @@ function SimilarProducts({ productId }) {
 
       try {
         const response = await axios.get(
-          `http://localhost:3000/api/products/products/${productId}/similar`,
+          `${import.meta.env.VITE_API_URL}/api/products/products/${productId}/similar`,
           { withCredentials: true }
         );
 

@@ -8,7 +8,7 @@ export const AuthProvider = ({children}) =>{
 
     const refreshUser = useCallback(async () => {
         try {
-            const res = await axios.get("http://localhost:3000/api/users/me", { withCredentials: true });
+            const res = await axios.get(`${import.meta.env.VITE_API_URL}/api/users/me`, { withCredentials: true });
             setUser(res.data.user);
             return res.data.user;
         } catch {

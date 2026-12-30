@@ -28,7 +28,7 @@ function CartPage() {
       return;
     }
       try {
-        const response = await axios.get(`http://localhost:3000/api/cart/cart/${user._id}`, { withCredentials: true });
+        const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/cart/cart/${user._id}`, { withCredentials: true });
         if (response.data.success) {
           setItems(response.data.cartItems);
           setLoading(false);
@@ -60,7 +60,7 @@ function CartPage() {
 
   const handleDelete = async (productId) => {
     try {
-      const response = await axios.delete('http://localhost:3000/api/cart/cart/remove', {
+      const response = await axios.delete(`${import.meta.env.VITE_API_URL}/api/cart/cart/remove`, {
         data: {
           userId: user._id,
           productId: productId
@@ -82,7 +82,7 @@ function CartPage() {
     const newQty = Math.max(1, currentQty + change);
 
     try {
-      const response = await axios.put('http://localhost:3000/api/cart/cart/update-quantity', {
+      const response = await axios.put(`${import.meta.env.VITE_API_URL}/api/cart/cart/update-quantity`, {
         userId: user._id,
         productId: itemId,
         quantity: newQty

@@ -16,8 +16,8 @@ function ReviewPage() {
     const fetchReviewData = async () => {
       try {
         const [productResponse, reviewsResponse] = await Promise.all([
-          axios.get(`http://localhost:3000/api/products/products/${id}`, { withCredentials: true }),
-          axios.get(`http://localhost:3000/api/reviews/reviews/${id}`, { withCredentials: true }),
+          axios.get(`${import.meta.env.VITE_API_URL}/api/products/products/${id}`, { withCredentials: true }),
+          axios.get(`${import.meta.env.VITE_API_URL}/api/reviews/reviews/${id}`, { withCredentials: true }),
         ]);
         if (productResponse.data.success) setProduct(productResponse.data.product);
         if (reviewsResponse.data.success) setReviews(reviewsResponse.data.reviews || []);

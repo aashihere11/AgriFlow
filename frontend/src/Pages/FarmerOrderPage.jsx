@@ -22,7 +22,7 @@ function FarmerOrderPage() {
     try {
 
       const response = await axios.put(
-        `http://localhost:3000/api/orders/update-item-status/${orderId}/${itemId}`,
+        `${import.meta.env.VITE_API_URL}/api/orders/update-item-status/${orderId}/${itemId}`,
         { status: newStatus },
         { withCredentials: true }
       );
@@ -59,7 +59,7 @@ function FarmerOrderPage() {
   useEffect(() => {
     const fetchFarmerOrders = async () => {
       try {
-        const response = await axios.get('http://localhost:3000/api/orders/farmer/orders', {
+        const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/orders/farmer/orders`, {
           withCredentials: true
         });
 

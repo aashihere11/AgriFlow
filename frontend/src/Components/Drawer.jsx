@@ -36,7 +36,7 @@ export default function TemporaryDrawer() {
     const handleItemClick = async (item) => {
         if (item.isLogout) {
             try {
-                const res = await axios.post("http://localhost:3000/api/users/logout", {}, { withCredentials: true });
+                const res = await axios.post(`${import.meta.env.VITE_API_URL}/api/users/logout`, {}, { withCredentials: true });
                 if (res.data.success) {
                     setUser(null);
                     navigate(item.path);

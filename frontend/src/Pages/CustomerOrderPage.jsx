@@ -18,7 +18,7 @@ function CustomerOrderPage() {
     useEffect(() => {
         const fetchOrders = async () => {
             try {
-                const response = await axios.get('http://localhost:3000/api/orders/my-orders', { withCredentials: true });
+                const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/orders/my-orders`, { withCredentials: true });
                 if (response.data.success) {
                     setOrders(response.data.orders);
                 }

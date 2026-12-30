@@ -31,7 +31,7 @@ const ReviewModal = ({ isOpen, onClose,orderId, order}) => {
     comment: comment.trim(),
   };
 
-  const response = await axios.post("http://localhost:3000/api/reviews/createOrUpdateReview", reviewData, {withCredentials:true})
+  const response = await axios.post(`${import.meta.env.VITE_API_URL}/api/reviews/createOrUpdateReview`, reviewData, {withCredentials:true})
   if(response.data.success){
     console.log("success");
   }

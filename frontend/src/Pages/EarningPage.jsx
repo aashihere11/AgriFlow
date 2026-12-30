@@ -25,7 +25,7 @@ function EarningPage() {
 
   const handleWithdrawSuccess = async (payoutData) => {
     try {
-      const res = await axios.post('http://localhost:3000/api/users/withdrawals', payoutData, { withCredentials: true });
+      const res = await axios.post(`${import.meta.env.VITE_API_URL}/api/users/withdrawals`, payoutData, { withCredentials: true });
 
       setWithdrawnTotal((prev) => prev + payoutData.amount);
       setToastMessage(`₹${payoutData.netReceivable} transferred to ${payoutData.destination}!`);
@@ -42,7 +42,7 @@ function EarningPage() {
 
   const fetchWithdrawals = async () => {
     try {
-      const res = await axios.get('http://localhost:3000/api/users/my-withdrawals', { withCredentials: true });
+      const res = await axios.get(`${import.meta.env.VITE_API_URL}/api/users/my-withdrawals`, { withCredentials: true });
       setWithdrawnTotal(res.data.totalWithdrawn);
       setWithdrawalsList(res.data.withdrawals);
     } catch (error) {
@@ -58,7 +58,7 @@ function EarningPage() {
   useEffect(() => {
     const fetchFarmerOrders = async () => {
       try {
-        const response = await axios.get('http://localhost:3000/api/orders/farmer/orders', {
+        const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/orders/farmer/orders`, {
           withCredentials: true
         });
 

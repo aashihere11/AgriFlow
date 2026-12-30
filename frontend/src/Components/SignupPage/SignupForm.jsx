@@ -91,7 +91,7 @@ export default function SignupForm() {
       }
 
       const response = await axios.post(
-        "http://localhost:3000/api/users/create-user",
+        `${import.meta.env.VITE_API_URL}/api/users/create-user`,
         {
           ...formData,
           role,

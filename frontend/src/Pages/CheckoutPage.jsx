@@ -45,7 +45,7 @@ function CheckoutPage() {
   const handlePayment = async () => {
 
     try {
-      const { data } = await axios.post('http://localhost:3000/api/orders/create-order', { checkoutItems, form, slot }, { withCredentials: true });
+      const { data } = await axios.post(`${import.meta.env.VITE_API_URL}/api/orders/create-order`, { checkoutItems, form, slot }, { withCredentials: true });
 
       if (!data.success) {
         alert('Server error. Failed to create order.');
@@ -71,7 +71,7 @@ function CheckoutPage() {
             };
 
             const verifyRes = await axios.post(
-              "http://localhost:3000/api/orders/payment/verify",
+              `${import.meta.env.VITE_API_URL}/api/orders/payment/verify`,
               { verifyData, checkoutItems },
               { withCredentials: true }
             );

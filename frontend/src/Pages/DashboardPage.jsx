@@ -46,7 +46,7 @@ function DashboardPage() {
   useEffect(() => {
     const fetchFarmerOrders = async () => {
       try {
-        const response = await axios.get('http://localhost:3000/api/orders/farmer/orders', {
+        const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/orders/farmer/orders`, {
           withCredentials: true
         });
 
@@ -65,7 +65,7 @@ function DashboardPage() {
   useEffect(() => {
     const fetchFarmerProducts = async () => {
       try {
-        const response = await axios.get(`http://localhost:3000/api/products/farmer/${farmerId}`, { withCredentials: true });
+        const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/products/farmer/${farmerId}`, { withCredentials: true });
 
         if (response.data.success) {
           setFarmerProducts(response.data.products);

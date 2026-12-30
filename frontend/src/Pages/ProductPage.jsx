@@ -36,7 +36,7 @@ function ProductPage() {
     useEffect(() => {
         const fetchReviews = async () => {
             try {
-                const response = await axios.get(`http://localhost:3000/api/reviews/reviews/${id}`, { withCredentials: true });
+                const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/reviews/reviews/${id}`, { withCredentials: true });
                 if (response.data.success) {
                     setReviews(response.data.reviews);
                 }
@@ -55,7 +55,7 @@ function ProductPage() {
             setError("");
             try {
                 const response = await axios.get(
-                    `http://localhost:3000/api/products/products/${id}`,
+                    `${import.meta.env.VITE_API_URL}/api/products/products/${id}`,
                     { withCredentials: true }
                 );
 
@@ -86,7 +86,7 @@ function ProductPage() {
     const addToCart = async (productId, quantity = 1) => {
         try {
             const response = await axios.post(
-                "http://localhost:3000/api/cart/cart/add",
+                `${import.meta.env.VITE_API_URL}/api/cart/cart/add`,
                 { productId, quantity },
                 { withCredentials: true }
             );
